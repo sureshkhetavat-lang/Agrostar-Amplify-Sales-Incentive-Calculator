@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SM Incentive Calculator</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#f0f2f5;color:#1a1a1a;min-height:100vh;padding:24px 16px}
+  .container{max-width:860px;margin:0 auto}
+  h1{font-size:22px;font-weight:700;color:#1a1a1a;margin-bottom:6px}
+  .subtitle{font-size:13px;color:#666;margin-bottom:24px}
+  .card{background:#fff;border:1px solid #e2e4e8;border-radius:12px;padding:20px;margin-bottom:16px}
+  .card h2{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+  label{font-size:12px;color:#555;display:block;margin-bottom:5px;font-weight:500}
+  input[type=number],input[type=text],select{width:100%;padding:9px 11px;font-size:14px;border:1px solid #d0d4dc;border-radius:8px;background:#fafbfc;color:#1a1a1a;outline:none}
+  input[type=number]:focus,input[type=text]:focus,select:focus{border-color:#4f6ef7;box-shadow:0 0 0 3px rgba(79,110,247,0.12)}
+  .metric{background:#f7f8fa;border-radius:8px;padding:12px 14px;text-align:center}
+  .metric .lbl{font-size:11px;color:#888;margin-bottom:5px}
+  .metric .val{font-size:17px;font-weight:600;color:#1a1a1a}
+  .badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:10px;font-weight:600;margin-top:5px}
+  .badge.green{background:#e6f4ea;color:#2d7a3e}
+  .badge.red{background:#fce8e8;color:#b71c1c}
+  .badge.amber{background:#fff3e0;color:#c25a00}
+  .badge.blue{background:#e3eeff;color:#1a4cb0}
+  .alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:flex-start;gap:10px;line-height:1.6}
+  .alert.danger{background:#fce8e8;color:#b71c1c;border:1px solid #f5c6c6}
+  .alert.success{background:#e6f4ea;color:#2d7a3e;border:1px solid #b2dfbc}
+  .alert.warning{background:#fff8e1;color:#b45309;border:1px solid #ffe082}
+  input.input-error{border-color:#e53935!important;box-shadow:0 0 0 3px rgba(229,57,53,0.15)!important;background:#fff5f5!important}
+  .recon-match-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;margin-top:10px}
+  .recon-match-badge.ok{background:#e6f4ea;color:#2d7a3e;border:1px solid #b2dfbc}
+  .recon-match-badge.err{background:#fce8e8;color:#b71c1c;border:1px solid #f5c6c6}
+  .icon{font-size:18px;margin-top:1px}
+  .row-line{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f3f3f3;font-size:13px}
+  .row-line:last-child{border-bottom:none}
+  .row-line .key{color:#666}
+  .row-line .v{font-weight:600;color:#1a1a1a}
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .result-box{border-radius:12px;padding:20px 22px}
+  .result-box.green{background:linear-gradient(135deg,#e8f5e9,#f1f8e9);border:2px solid #66bb6a}
+  .result-box.blue{background:linear-gradient(135deg,#e3f2fd,#e8eaf6);border:2px solid #64b5f6}
+  .result-box .r-lbl{font-size:12px;font-weight:600;margin-bottom:6px}
+  .result-box.green .r-lbl{color:#2e7d32}
+  .result-box.blue .r-lbl{color:#1565c0}
+  .result-box .r-val{font-size:26px;font-weight:700}
+  .result-box.green .r-val{color:#1b5e20}
+  .result-box.blue .r-val{color:#0d47a1}
+  .result-box .r-sub{font-size:11px;margin-top:4px}
+  .result-box.green .r-sub{color:#4caf50}
+  .result-box.blue .r-sub{color:#42a5f5}
+  .multiplier-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  .multiplier-table th{background:#f0f2f5;padding:7px 10px;text-align:left;font-weight:600;color:#555;border:1px solid #e2e4e8}
+  .multiplier-table td{padding:7px 10px;border:1px solid #e2e4e8;color:#333}
+  .multiplier-table tr.active-row td{background:#fffde7;font-weight:600;color:#b45309}
+  .rec-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+  .penalty-note{font-size:11px;color:#b71c1c;margin-top:4px}
+  hr{border:none;border-top:1px solid #f0f0f0;margin:14px 0}
+
+  /* ── BACKEND PANEL ── */
+  .be-toggle{display:flex;align-items:center;gap:10px;margin-bottom:20px;cursor:pointer;user-select:none}
+  .be-toggle input[type=checkbox]{width:36px;height:20px;accent-color:#4f6ef7;cursor:pointer}
+  .be-toggle span{font-size:13px;color:#4f6ef7;font-weight:600}
+  .backend-panel{background:#fff;border:2px dashed #4f6ef7;border-radius:12px;padding:20px;margin-bottom:20px;display:none}
+  .backend-panel h3{font-size:14px;font-weight:700;color:#4f6ef7;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .be-note{font-size:11px;color:#888;margin-bottom:16px;line-height:1.5;background:#f0f4ff;padding:8px 12px;border-radius:6px}
+  .be-section{margin-bottom:16px}
+  .be-section-title{font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}
+  .be-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .be-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .role-list{display:flex;flex-direction:column;gap:8px}
+  .role-row{display:grid;grid-template-columns:180px 100px 100px 32px;gap:8px;align-items:center}
+  .role-row input[type=text]{font-size:13px}
+  .role-row input[type=number]{font-size:13px}
+  .add-btn{background:#4f6ef7;color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px}
+  .add-btn:hover{background:#3a56d4}
+  .del-btn{background:#fce8e8;color:#b71c1c;border:1px solid #f5c6c6;border-radius:6px;width:28px;height:28px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .del-btn:hover{background:#f5c6c6}
+  .save-btn{background:#1e7d32;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;margin-top:4px}
+  .save-btn:hover{background:#145a23}
+  .be-saved{font-size:12px;color:#2d7a3e;margin-left:10px;display:none}
+
+  /* role selector in front end */
+  #roleSelect{width:100%;padding:9px 11px;font-size:14px;border:1px solid #d0d4dc;border-radius:8px;background:#fafbfc;color:#1a1a1a;outline:none}
+  #roleSelect:focus{border-color:#4f6ef7;box-shadow:0 0 0 3px rgba(79,110,247,0.12)}
+
+  @media(max-width:600px){
+    .grid2,.grid3,.grid4,.rec-grid,.result-grid{grid-template-columns:1fr 1fr}
+    .grid4{grid-template-columns:1fr 1fr}
+    .role-row{grid-template-columns:1fr 80px 80px 32px}
+    .be-grid,.be-grid3{grid-template-columns:1fr}
+  }
+  @media(max-width:420px){.grid2,.grid3,.grid4,.rec-grid,.result-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>&#127942; SM Incentive Calculator</h1>
+  <p class="subtitle">Enter targets and actuals — incentive eligibility and payout calculated live</p>
+
+  <!-- BACKEND TOGGLE -->
+  <label class="be-toggle">
+    <input type="checkbox" id="beToggle" onchange="toggleBackend()">
+    <span>&#9881; Admin / Backend Settings</span>
+  </label>
+
+  <!-- BACKEND PANEL -->
+  <div class="backend-panel" id="backendPanel">
+    <h3>&#128274; Backend Configuration</h3>
+    <p class="be-note">&#9432; Changes here update the calculator for all users. Add/edit roles and their incentive rates. These are saved in the browser locally.</p>
+
+    <div class="be-section">
+      <div class="be-section-title">Roles &amp; Incentive Rates</div>
+      <div style="display:grid;grid-template-columns:180px 100px 100px 32px;gap:8px;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:700;color:#999">Role Name</span>
+        <span style="font-size:11px;font-weight:700;color:#999">Class A %</span>
+        <span style="font-size:11px;font-weight:700;color:#999">Class B %</span>
+        <span></span>
+      </div>
+      <div class="role-list" id="roleList"></div>
+      <button class="add-btn" onclick="addRole()">+ Add Role</button>
+    </div>
+
+    <div class="be-section">
+      <div class="be-section-title">Qualifier Thresholds</div>
+      <div class="be-grid">
+        <div>
+          <label>Net Revenue Qualifier (%)</label>
+          <input type="number" id="be_netQual" value="100" step="1" min="0">
+        </div>
+        <div>
+          <label>Class A+B Qualifier (%)</label>
+          <input type="number" id="be_abQual" value="60" step="1" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="be-section">
+      <div class="be-section-title">Booster Multiplier Thresholds (%)</div>
+      <div class="be-grid3">
+        <div><label>Tier 2 starts at % (1.1x)</label><input type="number" id="be_t2" value="65" step="1" min="0"></div>
+        <div><label>Tier 3 starts at % (1.25x)</label><input type="number" id="be_t3" value="70" step="1" min="0"></div>
+        <div><label>Tier 4 starts at % (1.5x)</label><input type="number" id="be_t4" value="75" step="1" min="0"></div>
+      </div>
+    </div>
+
+    <div class="be-section">
+      <div class="be-section-title">Reconciliation Consideration %</div>
+      <div class="be-grid3">
+        <div><label>0 to Due+60 (%)</label><input type="number" id="be_r1" value="100" step="1" min="0" max="100"></div>
+        <div><label>Due+61 to Due+90 (%)</label><input type="number" id="be_r2" value="75" step="1" min="0" max="100"></div>
+        <div><label>Due+91 to Due+120 (%)</label><input type="number" id="be_r3" value="25" step="1" min="0" max="100"></div>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveBackend()">&#10003; Save &amp; Apply Settings</button>
+    <span class="be-saved" id="beSaved">&#10003; Settings saved!</span>
+  </div>
+
+  <!-- FRONT END CALCULATOR -->
+  <div class="card">
+    <h2>&#9881; Role &amp; Incentive Rates</h2>
+    <div class="grid3">
+      <div>
+        <label>Role</label>
+        <select id="roleSelect" onchange="onRoleChange()"></select>
+      </div>
+      <div>
+        <label>Class A incentive %</label>
+        <input type="number" id="classARate" value="1" step="0.1" min="0" oninput="calc()">
+      </div>
+      <div>
+        <label>Class B incentive %</label>
+        <input type="number" id="classBRate" value="0.3" step="0.1" min="0" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>&#128200; Revenue Inputs (in Crore)</h2>
+    <div class="grid3">
+      <div><label>Gross Revenue (Cr)</label>
+        <input type="number" id="grossRevenue" value="4" step="0.1" min="0" oninput="calc()">
+      </div>
+      <div><label>Net Revenue Target (Cr)</label>
+        <input type="number" id="netTarget" value="3" step="0.1" min="0" oninput="calc()">
+      </div>
+      <div><label>Net Revenue Achievement (Cr)</label>
+        <input type="number" id="netAchiev" value="3" step="0.1" min="0" oninput="calc()">
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div><label>Class A Achievement (Cr)</label>
+        <input type="number" id="classA" value="1.3" step="0.1" min="0" oninput="calc()">
+      </div>
+      <div><label>Class B Achievement (Cr)</label>
+        <input type="number" id="classB" value="0.6" step="0.1" min="0" oninput="calc()">
+      </div>
+      <div><label>Class C+D Achievement (Cr)</label>
+        <input type="number" id="classCD" value="1.1" step="0.1" min="0" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <div id="eligibilityBox"></div>
+  <div id="resultsSection" style="display:none">
+
+    <div class="card">
+      <h2>&#9989; Qualification Summary</h2>
+      <div class="grid4" id="summaryCards"></div>
+      <hr>
+      <p style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600">Class A+B Booster Multiplier</p>
+      <table class="multiplier-table">
+        <thead><tr><th>Class A+B %</th><th>Multiplier</th><th>Bonus</th></tr></thead>
+        <tbody id="multBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>&#128181; Incentive on Sales</h2>
+      <div id="incentiveRows"></div>
+      <div class="total-box" id="totalBox" style="background:linear-gradient(135deg,#e8f5e9,#f1f8e9);border:1px solid #a5d6a7;border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>&#128504; Reconciliation Payout</h2>
+      <p style="font-size:12px;color:#888;margin-bottom:12px">Enter gross reconciliation by payment bucket (in Crore) — total must equal Gross Revenue</p>
+      <div class="rec-grid" id="recInputs"></div>
+      <div id="reconMatchBox" style="margin-top:10px"></div>
+      <div id="reconRows" style="margin-top:16px"></div>
+    </div>
+
+    <!-- HIGHLIGHTED RESULTS -->
+    <div class="result-grid" id="finalResults">
+      <div class="result-box green">
+        <div class="r-lbl">&#128181; Sales Incentive</div>
+        <div class="r-val" id="res_sales">₹0</div>
+        <div class="r-sub">Class A + Class B × Booster</div>
+      </div>
+      <div class="result-box blue">
+        <div class="r-lbl">&#128504; Reconciliation Incentive</div>
+        <div class="r-val" id="res_recon">₹0</div>
+        <div class="r-sub">Based on scheme reconciliation %</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── DEFAULT CONFIG ──────────────────────────────────────────────
+const defaultConfig = {
+  roles: [
+    {name:"Sales Manager (SM)", a:1.0, b:0.3},
+    {name:"ASM",                a:0.8, b:0.25},
+    {name:"TSE",                a:0.6, b:0.2},
+  ],
+  netQual: 100,
+  abQual:  60,
+  t2: 65, t3: 70, t4: 75,
+  r1: 100, r2: 75, r3: 25
+};
+
+let cfg = JSON.parse(localStorage.getItem("incentiveCfg") || "null") || JSON.parse(JSON.stringify(defaultConfig));
+
+// ── BACKEND ─────────────────────────────────────────────────────
+function toggleBackend(){
+  document.getElementById("backendPanel").style.display =
+    document.getElementById("beToggle").checked ? "block" : "none";
+  if(document.getElementById("beToggle").checked) renderBackend();
+}
+
+function renderBackend(){
+  document.getElementById("be_netQual").value = cfg.netQual;
+  document.getElementById("be_abQual").value  = cfg.abQual;
+  document.getElementById("be_t2").value = cfg.t2;
+  document.getElementById("be_t3").value = cfg.t3;
+  document.getElementById("be_t4").value = cfg.t4;
+  document.getElementById("be_r1").value = cfg.r1;
+  document.getElementById("be_r2").value = cfg.r2;
+  document.getElementById("be_r3").value = cfg.r3;
+  renderRoleList();
+}
+
+function renderRoleList(){
+  const list = document.getElementById("roleList");
+  list.innerHTML = cfg.roles.map((r,i)=>`
+    <div class="role-row">
+      <input type="text"   value="${r.name}" oninput="cfg.roles[${i}].name=this.value">
+      <input type="number" value="${r.a}"    step="0.1" min="0" oninput="cfg.roles[${i}].a=parseFloat(this.value)||0">
+      <input type="number" value="${r.b}"    step="0.1" min="0" oninput="cfg.roles[${i}].b=parseFloat(this.value)||0">
+      <button class="del-btn" onclick="delRole(${i})">×</button>
+    </div>`).join("");
+}
+
+function addRole(){
+  cfg.roles.push({name:"New Role", a:1.0, b:0.3});
+  renderRoleList();
+}
+
+function delRole(i){
+  if(cfg.roles.length<=1){alert("At least one role required.");return;}
+  cfg.roles.splice(i,1);
+  renderRoleList();
+}
+
+function saveBackend(){
+  cfg.netQual = parseFloat(document.getElementById("be_netQual").value)||100;
+  cfg.abQual  = parseFloat(document.getElementById("be_abQual").value)||60;
+  cfg.t2 = parseFloat(document.getElementById("be_t2").value)||65;
+  cfg.t3 = parseFloat(document.getElementById("be_t3").value)||70;
+  cfg.t4 = parseFloat(document.getElementById("be_t4").value)||75;
+  cfg.r1 = parseFloat(document.getElementById("be_r1").value)||100;
+  cfg.r2 = parseFloat(document.getElementById("be_r2").value)||75;
+  cfg.r3 = parseFloat(document.getElementById("be_r3").value)||25;
+  localStorage.setItem("incentiveCfg", JSON.stringify(cfg));
+  buildRoleDropdown();
+  buildRecInputs();
+  buildMultTable();
+  calc();
+  const saved = document.getElementById("beSaved");
+  saved.style.display="inline";
+  setTimeout(()=>saved.style.display="none", 2500);
+}
+
+// ── ROLE DROPDOWN ───────────────────────────────────────────────
+function buildRoleDropdown(){
+  const sel = document.getElementById("roleSelect");
+  const prev = sel.value;
+  sel.innerHTML = cfg.roles.map(r=>`<option value="${r.name}">${r.name}</option>`).join("");
+  if(cfg.roles.find(r=>r.name===prev)) sel.value=prev;
+  onRoleChange();
+}
+
+function onRoleChange(){
+  const sel = document.getElementById("roleSelect");
+  const role = cfg.roles.find(r=>r.name===sel.value) || cfg.roles[0];
+  document.getElementById("classARate").value = role.a;
+  document.getElementById("classBRate").value = role.b;
+  calc();
+}
+
+// ── RECONCILIATION INPUTS (dynamic %) ──────────────────────────
+function buildRecInputs(){
+  document.getElementById("recInputs").innerHTML = `
+    <div>
+      <label>0 to Due+60 <span style="color:#2d7a3e;font-weight:600">(${cfg.r1}%)</span></label>
+      <input type="number" id="r1" value="1.5" step="0.1" min="0" oninput="calc()">
+    </div>
+    <div>
+      <label>Due+61 to Due+90 <span style="color:#c25a00;font-weight:600">(${cfg.r2}%)</span></label>
+      <input type="number" id="r2" value="1" step="0.1" min="0" oninput="calc()">
+    </div>
+    <div>
+      <label>Due+91 to Due+120 <span style="color:#b45309;font-weight:600">(${cfg.r3}%)</span></label>
+      <input type="number" id="r3" value="1" step="0.1" min="0" oninput="calc()">
+    </div>
+    <div>
+      <label>≥ Due+121 <span style="color:#b71c1c;font-weight:600">(0% + penalty)</span></label>
+      <input type="number" id="r4" value="0.5" step="0.1" min="0" oninput="calc()">
+      <div class="penalty-note">Penalty = equal amount deducted</div>
+    </div>`;
+}
+
+// ── MULTIPLIER TABLE (dynamic thresholds) ──────────────────────
+function buildMultTable(){
+  document.getElementById("multBody").innerHTML = `
+    <tr id="mr1"><td>≥${cfg.abQual}% – &lt;${cfg.t2}%</td><td>1x</td><td>Base payout</td></tr>
+    <tr id="mr2"><td>${cfg.t2}% – &lt;${cfg.t3}%</td><td>1.1x</td><td>+10% bonus</td></tr>
+    <tr id="mr3"><td>${cfg.t3}% – &lt;${cfg.t4}%</td><td>1.25x</td><td>+25% bonus</td></tr>
+    <tr id="mr4"><td>≥${cfg.t4}%</td><td>1.5x</td><td>+50% bonus</td></tr>`;
+}
+
+// ── MAIN CALC ───────────────────────────────────────────────────
+function fmt(n){return '₹'+Math.abs(Math.round(n)).toLocaleString('en-IN')}
+function fmtCr(n){return (Math.round(n*100)/100).toFixed(2)+' Cr'}
+function pct(n){return (Math.round(n*10)/10).toFixed(1)+'%'}
+
+function getMultiplier(abPct){
+  if(abPct>=cfg.t4) return{m:1.5,  label:'1.5x', row:'mr4'};
+  if(abPct>=cfg.t3) return{m:1.25, label:'1.25x',row:'mr3'};
+  if(abPct>=cfg.t2) return{m:1.1,  label:'1.1x', row:'mr2'};
+  return{m:1, label:'1x', row:'mr1'};
+}
+
+function calc(){
+  const grossRevenue= parseFloat(document.getElementById('grossRevenue').value)||0;
+  const netTarget  = parseFloat(document.getElementById('netTarget').value)||0;
+  const netAchiev  = parseFloat(document.getElementById('netAchiev').value)||0;
+  const classA     = parseFloat(document.getElementById('classA').value)||0;
+  const classB     = parseFloat(document.getElementById('classB').value)||0;
+  const classARate = parseFloat(document.getElementById('classARate').value)||0;
+  const classBRate = parseFloat(document.getElementById('classBRate').value)||0;
+
+  const netAchPct = netTarget>0?(netAchiev/netTarget)*100:0;
+  const abPct     = netAchiev>0?((classA+classB)/netAchiev)*100:0;
+  const qualNet   = netAchPct>=cfg.netQual;
+  const qualAB    = abPct>=cfg.abQual;
+
+  const eBox = document.getElementById('eligibilityBox');
+  const rSec = document.getElementById('resultsSection');
+
+  if(!qualNet&&!qualAB){
+    eBox.innerHTML=`<div class="alert danger"><span class="icon">&#10060;</span><div><strong>Not eligible for incentive.</strong> Two qualifiers missed:<br>• Net Revenue achievement is ${pct(netAchPct)} — requires ${cfg.netQual}%<br>• Class A+B contribution is ${pct(abPct)} — requires ≥${cfg.abQual}%</div></div>`;
+    rSec.style.display='none'; return;
+  }
+  if(!qualNet){
+    eBox.innerHTML=`<div class="alert danger"><span class="icon">&#10060;</span><div><strong>Not eligible for incentive.</strong> Net Revenue achievement is ${pct(netAchPct)} — requires ${cfg.netQual}% of target.</div></div>`;
+    rSec.style.display='none'; return;
+  }
+  if(!qualAB){
+    eBox.innerHTML=`<div class="alert danger"><span class="icon">&#10060;</span><div><strong>Not eligible for incentive.</strong> Class A+B contribution is ${pct(abPct)} — requires ≥${cfg.abQual}%.</div></div>`;
+    rSec.style.display='none'; return;
+  }
+
+  eBox.innerHTML=`<div class="alert success"><span class="icon">&#9989;</span><strong>Eligible for incentive.</strong> Both qualifiers met — proceed to payout calculation.</div>`;
+  rSec.style.display='block';
+
+  const mult = getMultiplier(abPct);
+  ['mr1','mr2','mr3','mr4'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.className=id===mult.row?'active-row':'';
+  });
+
+  document.getElementById('summaryCards').innerHTML=[
+    {lbl:'Net achievement',       val:pct(netAchPct), badge:'green', bl:'Qualifier ✓'},
+    {lbl:'Class A+B %',           val:pct(abPct),     badge:'green', bl:'Qualifier ✓'},
+    {lbl:'Multiplier',            val:mult.label,     badge:'amber', bl:'Booster active'},
+    {lbl:'Net revenue achieved',  val:fmtCr(netAchiev),badge:'blue', bl:'Base for calc'},
+  ].map(c=>`<div class="metric"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div><span class="badge ${c.badge}">${c.bl}</span></div>`).join('');
+
+  const aAmt  = (classA*1e7)*(classARate/100);
+  const bAmt  = (classB*1e7)*(classBRate/100);
+  const base  = aAmt+bAmt;
+  const total = base*mult.m;
+
+  document.getElementById('incentiveRows').innerHTML=`
+    <div class="row-line"><span class="key">Class A (${fmtCr(classA)}) × ${classARate}%</span><span class="v">${fmt(aAmt)}</span></div>
+    <div class="row-line"><span class="key">Class B (${fmtCr(classB)}) × ${classBRate}%</span><span class="v">${fmt(bAmt)}</span></div>
+    <div class="row-line"><span class="key">Base incentive (before multiplier)</span><span class="v">${fmt(base)}</span></div>
+    <div class="row-line"><span class="key">Booster multiplier</span><span class="v">${mult.label}</span></div>`;
+  document.getElementById('totalBox').innerHTML=`<span style="font-size:13px;color:#2e7d32;font-weight:500">Total sales incentive</span><span style="font-size:22px;font-weight:700;color:#1b5e20">${fmt(total)}</span>`;
+
+  const r1v=parseFloat((document.getElementById('r1')||{}).value)||0;
+  const r2v=parseFloat((document.getElementById('r2')||{}).value)||0;
+  const r3v=parseFloat((document.getElementById('r3')||{}).value)||0;
+  const r4v=parseFloat((document.getElementById('r4')||{}).value)||0;
+  const grossTotal = r1v+r2v+r3v+r4v;
+
+  // ── Gross Revenue vs Reconciliation mismatch check ──
+  const matchBox = document.getElementById('reconMatchBox');
+  const bucketIds = ['r1','r2','r3','r4'];
+  const tolerance = 0.001;
+  const mismatch = grossRevenue > 0 && Math.abs(grossTotal - grossRevenue) > tolerance;
+  const diff = grossTotal - grossRevenue;
+
+  bucketIds.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){ el.classList.toggle('input-error', mismatch); }
+  });
+
+  if(grossRevenue === 0){
+    matchBox.innerHTML = '';
+  } else if(mismatch){
+    matchBox.innerHTML = `
+      <div class="alert warning" style="margin-bottom:0">
+        <span class="icon">&#9888;</span>
+        <div><strong>Reconciliation mismatch!</strong> Gross reconciliation total is <strong>${fmtCr(grossTotal)}</strong> but Gross Revenue is <strong>${fmtCr(grossRevenue)}</strong> — difference of <strong>${diff>0?'+':''}${fmtCr(Math.abs(diff))}</strong>.<br>
+        Please adjust the bucket amounts so they add up to exactly <strong>${fmtCr(grossRevenue)}</strong>.</div>
+      </div>`;
+  } else {
+    matchBox.innerHTML = `<span class="recon-match-badge ok">&#10003; Reconciliation matches Gross Revenue (${fmtCr(grossRevenue)})</span>`;
+  }
+
+  const netScheme  = r1v*(cfg.r1/100) + r2v*(cfg.r2/100) + r3v*(cfg.r3/100) - r4v;
+  const schemePct  = grossTotal>0?(netScheme/grossTotal)*100:0;
+  const rateOnNet  = netAchiev>0?total/(netAchiev*1e7):0;
+  const reconInc   = netScheme*1e7*rateOnNet;
+
+  document.getElementById('reconRows').innerHTML=`
+    <div class="row-line"><span class="key" style="font-weight:600">Gross Revenue (reference)</span><span class="v" style="color:#4f6ef7">${fmtCr(grossRevenue)}</span></div>
+    <div class="row-line"><span class="key">Total gross reconciliation</span><span class="v" style="${Math.abs(grossTotal-grossRevenue)>0.001&&grossRevenue>0?'color:#b71c1c':''}">${fmtCr(grossTotal)} ${Math.abs(grossTotal-grossRevenue)>0.001&&grossRevenue>0?'⚠':'✓'}</span></div>
+    <div class="row-line"><span class="key">0–Due+60 (${cfg.r1}% consideration)</span><span class="v">${fmtCr(r1v*(cfg.r1/100))}</span></div>
+    <div class="row-line"><span class="key">Due+61–90 (${cfg.r2}% consideration)</span><span class="v">${fmtCr(r2v*(cfg.r2/100))}</span></div>
+    <div class="row-line"><span class="key">Due+91–120 (${cfg.r3}% consideration)</span><span class="v">${fmtCr(r3v*(cfg.r3/100))}</span></div>
+    <div class="row-line"><span class="key" style="color:#b71c1c">≥Due+121 penalty deduction</span><span class="v" style="color:#b71c1c">−${fmtCr(r4v)}</span></div>
+    <div class="row-line"><span class="key">Net scheme reconciliation</span><span class="v">${fmtCr(netScheme)}</span></div>
+    <div class="row-line"><span class="key">Scheme reconciliation %</span><span class="v">${pct(schemePct)}</span></div>`;
+
+  document.getElementById('res_sales').textContent = fmt(total);
+  document.getElementById('res_recon').textContent = fmt(reconInc);
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+buildRoleDropdown();
+buildRecInputs();
+buildMultTable();
+calc();
+</script>
+</body>
+</html>
